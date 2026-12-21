@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths>
+    <!-- Nur der Teilen-Ordner im Cache wird freigegeben, nie der Dokumentenspeicher selbst -->
+    <cache-path name="share" path="share/" />
+</paths>

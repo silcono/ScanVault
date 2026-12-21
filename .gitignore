@@ -1,0 +1,19 @@
+# Build-Ausgaben / build output
+.gradle/
+build/
+.kotlin/
+/dist/
+*.apk
+*.aab
+/captures/
+
+# Lokale Einstellungen / local settings
+/local.properties
+/.idea/
+*.iml
+.DS_Store
+
+# Signaturschlüssel – niemals einchecken / signing keys – never commit
+/keystore.properties
+*.jks
+*.keystore

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">ScanVault</string>
+    <string name="nav_home">Home</string>
+    <string name="nav_documents">Documents</string>
+    <string name="nav_uploads">Uploads</string>
+    <string name="nav_settings">Settings</string>
+    <string name="unlock_title">Unlock ScanVault</string>
+    <string name="unlock_subtitle">Biometrics or device PIN</string>
+</resources>

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<network-security-config>
+    <!--
+      Klartext-HTTP ist erlaubt, weil Heimserver oft unter einer privaten IP ohne TLS laufen.
+      Die App nutzt standardmäßig HTTPS und warnt bei HTTP im Profil ausdrücklich.
+      Vertraut werden System-CAs und vom Nutzer installierte CAs (eigene Heimnetz-CA).
+      Selbstsignierte Einzelzertifikate werden nur per bestätigtem SHA-256-Pin akzeptiert.
+    -->
+    <base-config cleartextTrafficPermitted="true">
+        <trust-anchors>
+            <certificates src="system" />
+            <certificates src="user" />
+        </trust-anchors>
+    </base-config>
+</network-security-config>
