@@ -71,7 +71,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
@@ -86,6 +90,8 @@ import de.scanvault.data.db.PageEntity
 import de.scanvault.data.db.PageFilter
 import de.scanvault.data.db.PaperlessMode
 import de.scanvault.data.db.ProcessingState
+import de.scanvault.ocr.OcrCorrector
+import de.scanvault.ocr.OcrJson
 import de.scanvault.ui.ScanActions
 import de.scanvault.ui.components.DropdownField
 import de.scanvault.ui.components.Pill
@@ -206,7 +212,7 @@ fun EditorScreen(
                 onAddFile = { addPicker.launch(arrayOf("image/*", "application/pdf")) },
                 onReplace = { replaceTarget = it; pageScanner(1) })
 
-            OcrSection(d)
+            OcrSection(d, pages, onRerun = { vm.rerunOcr() })
             MetadataSection(vm, d)
             PaperlessSection(vm, d)
             TargetsSection(vm)
@@ -278,13 +284,30 @@ private fun PagesSection(
 }
 
 @Composable
-private fun OcrSection(d: DocumentEntity) {
+private fun OcrSection(d: DocumentEntity, pages: List<PageEntity>, onRerun: () -> Unit) {
     var expanded by remember { mutableStateOf(false) }
+    val segments = remember(pages) { OcrCorrector.segments(pages.map { OcrJson.decode(it.ocrLines) }) }
+    val unsureCount = segments.count { it.uncertain }
+    val mark = SpanStyle(background = MaterialTheme.colorScheme.errorContainer, color = MaterialTheme.colorScheme.onErrorContainer)
+    val full = remember(segments, mark) {
+        buildAnnotatedString {
+            // Fallback für Dokumente ohne Zeilendaten
+            if (segments.isEmpty()) append(d.ocrText)
+            segments.forEach { s -> if (s.uncertain) withStyle(mark) { append(s.text) } else append(s.text) }
+        }
+    }
     SectionCard("Erkannter Text") {
-        if (d.ocrText.isBlank()) Text(if (d.processing == ProcessingState.PENDING) "…" else "Kein Text erkannt.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+        if (full.isBlank()) Text(if (d.processing == ProcessingState.PENDING) "…" else "Kein Text erkannt.", color = MaterialTheme.colorScheme.onSurfaceVariant)
         else {
-            Text(if (expanded) d.ocrText else d.ocrText.take(400) + if (d.ocrText.length > 400) " …" else "", style = MaterialTheme.typography.bodySmall)
-            if (d.ocrText.length > 400) TextButton(onClick = { expanded = !expanded }) { Text(if (expanded) "Weniger" else "Vollständig anzeigen") }
+            if (unsureCount > 0) Text(
+                "$unsureCount unsichere Stelle${if (unsureCount == 1) "" else "n"} markiert – bitte mit dem Bild vergleichen.",
+                style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.error,
+            )
+            Text(if (expanded || full.length <= 400) full else full.subSequence(0, 400) + AnnotatedString(" …"), style = MaterialTheme.typography.bodySmall)
+            if (full.length > 400) TextButton(onClick = { expanded = !expanded }) { Text(if (expanded) "Weniger" else "Vollständig anzeigen") }
+        }
+        if (pages.isNotEmpty() && d.processing != ProcessingState.PENDING) {
+            TextButton(onClick = onRerun) { Text("Text neu erkennen") }
         }
         if (d.barcodes.isNotBlank()) {
             Text("QR-/Barcodes", style = MaterialTheme.typography.labelLarge)

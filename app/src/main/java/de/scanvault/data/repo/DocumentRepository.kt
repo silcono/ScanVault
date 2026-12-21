@@ -169,10 +169,10 @@ class DocumentRepository(
                 val pageList = pages.forDocument(docId)
                 if (pageList.isEmpty()) error("Dokument hat keine Seiten")
 
-                // 1. OCR je Seite auf dem bearbeiteten Bild (Positionen passen dann zum PDF)
+                // 1. OCR je Seite auf eigens aufbereitetem Bild (gleiche Geometrie, Positionen passen zum PDF)
                 if (s.ocrEnabled) {
                     for (p in pageList.filter { !it.ocrDone }) {
-                        val bmp = ImageProcessor.render(p, OCR_EDGE)
+                        val bmp = ImageProcessor.renderForOcr(p, OCR_EDGE)
                         val res = ocr.recognize(bmp)
                         val codes = if (s.barcodeEnabled) runCatching { ocr.barcodes(bmp) }.getOrDefault(emptyList()) else emptyList()
                         pages.update(p.copy(ocrText = res.text, ocrLines = OcrJson.encode(res.lines), barcodes = codes.joinToString("\n"), ocrDone = true))
@@ -425,7 +425,7 @@ class DocumentRepository(
     fun newBatchId(): String = UUID.randomUUID().toString()
 
     companion object {
-        const val OCR_EDGE = 2400
+        const val OCR_EDGE = 3000
         fun scanDate(doc: DocumentEntity) = Instant.ofEpochMilli(doc.createdAt).atZone(ZoneId.systemDefault()).toLocalDate()
     }
 }

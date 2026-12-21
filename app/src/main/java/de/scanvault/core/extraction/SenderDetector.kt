@@ -40,7 +40,7 @@ object SenderDetector {
         """^([\p{L}\d&.,'\- ]{2,60}?)\s+(GmbH\s*&\s*Co\.?\s*KG|GmbH|AG|SE|KGaA|KG|OHG|mbH|UG(?:\s*\(haftungsbeschränkt\))?|e\.\s?V\.|eG|GbR|Ltd\.?|Inc\.?|S\.à\s?r\.l\.|B\.V\.)\b"""
     )
     private val AUTHORITY = Regex(
-        """(?i)^((?:Finanzamt|Landratsamt|Stadt|Gemeinde|Amtsgericht|Bundesagentur|Agentur für Arbeit|Jobcenter|Familienkasse|Bezirksamt|Kreisverwaltung|Stadtverwaltung)\s+[\p{L}\-. ]{2,40})"""
+        """(?i)^((?:Finanzamt|Landratsamt|Landkreis|Landesamt|Bundesamt|Bezirksregierung|Regierungspräsidium|Stadt|Gemeinde|Amtsgericht|Bundesagentur|Agentur für Arbeit|Jobcenter|Familienkasse|Bezirksamt|Kreisverwaltung|Stadtverwaltung)\s+[\p{L}\-. ]{2,40})"""
     )
 
     /**
@@ -55,14 +55,24 @@ object SenderDetector {
 
     private val CARRIER = Regex("""(?i)deutsche\s+post(?:\s+ag)?|dhl""")
 
+    /**
+     * Banken stehen in fast jedem Brief in der Bankverbindung (Fußzeile, „IBAN …“). Als Absender
+     * zählen sie deshalb nur im Briefkopf und nicht in Zeilen mit Kontodaten.
+     */
+    private val BANKS = setOf("Sparkasse", "Volksbank", "ING", "DKB", "Commerzbank", "Deutsche Bank", "Postbank", "comdirect", "N26")
+    private val BANK_CONTEXT = Regex("""(?i)iban|\bbic\b|swift|\bblz\b|bankverbindung|kontonummer|gläubiger""")
+
     /** @return Absendername und Konfidenz, oder `null`. */
     fun detect(allLines: List<String>): Pair<String, Float>? {
         // Nur den Zustellernamen aus Frankierzeilen entfernen – dieselbe Zeile kann die Rücksendeadresse des Absenders enthalten.
         val lines = allLines.map { if (POSTAGE.containsMatchIn(it)) it.replace(CARRIER, " ") else it }
         val head = lines.take(20)
-        // 1. Bekannte Namen: frühestes Vorkommen im Briefkopf gewinnt
+        // 1. Bekannte Namen: frühestes Vorkommen im Briefkopf gewinnt (Banken nicht aus Kontodaten-Zeilen)
+        // Bankverbindungen stehen oft als Liste („Gläubiger-ID / Sparkasse … / IBAN …“), daher ±3 Zeilen Umfeld
+        val bankCtx = lines.indices.filter { BANK_CONTEXT.containsMatchIn(lines[it]) }
         val text = head.joinToString("\n")
-        KNOWN.mapNotNull { kn -> kn.pattern.find(text)?.let { it.range.first to kn.name } }
+        val textNoBankCtx = head.withIndex().joinToString("\n") { (i, l) -> if (bankCtx.any { kotlin.math.abs(it - i) <= 3 }) " ".repeat(l.length) else l } // gleiche Länge → Positionen vergleichbar
+        KNOWN.mapNotNull { kn -> kn.pattern.find(if (kn.name in BANKS) textNoBankCtx else text)?.let { it.range.first to kn.name } }
             .minByOrNull { it.first }
             ?.let { return it.second to 0.85f }
 
@@ -75,13 +85,26 @@ object SenderDetector {
             ?.takeIf { it.any(Char::isLetter) }
             ?.let { return clean(it) to 0.65f }
 
-        // 4. Im ganzen Dokument nach bekannten Namen suchen (z. B. Fußzeile)
+        // 4. Behörde irgendwo im Dokument (OCR liest den Briefkopf oft in anderer Reihenfolge)
+        lines.firstNotNullOfOrNull { AUTHORITY.find(it)?.groupValues?.get(1)?.trim() }
+            ?.let { return clean(it) to 0.55f }
+
+        // 5. Im ganzen Dokument nach bekannten Namen suchen (z. B. Fußzeile), ohne Banken
         val all = lines.joinToString("\n")
-        KNOWN.firstNotNullOfOrNull { kn -> kn.pattern.find(all)?.let { kn.name } }
+        KNOWN.filter { it.name !in BANKS }.firstNotNullOfOrNull { kn -> kn.pattern.find(all)?.let { kn.name } }
             ?.let { return it to 0.5f }
         return null
     }
 
-    private fun clean(s: String): String =
-        s.replace(Regex("""\s+"""), " ").trim(' ', ',', '-', '.').take(50)
+    /** Rücksendezeile („Behörde · Straße 1 · PLZ Ort“) kürzen, Straße abschneiden, GROSSSCHRIFT glätten. */
+    private fun clean(s: String): String {
+        var v = s.split('•', '·', '|', ',').first()
+        v = v.replace(Regex("""\s+"""), " ").trim(' ', ',', '-', '.')
+        // Straße nur abschneiden, wenn danach noch Behörde + Ort übrig bleiben
+        v.replace(STREET_TAIL, "").trim(' ', ',', '-', '.').takeIf { it.split(' ').size >= 2 }?.let { v = it }
+        if (v.none { it.isLowerCase() }) v = v.lowercase().split(' ').joinToString(" ") { w -> w.replaceFirstChar { it.titlecase() } }
+        return v.take(50)
+    }
+
+    private val STREET_TAIL = Regex("""(?i)\s+\S*(?:str\.?|straße|strasse|platz|weg|allee|ring|gasse|damm)$""")
 }

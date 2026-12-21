@@ -74,23 +74,41 @@ class PdfBuilder(context: Context) {
         PDPageContentStream(doc, page).use { cs ->
             cs.drawImage(image, 0f, 0f, pw, ph)
             for (line in p.lines) {
-                val text = encodable(font, line.text.trim())
-                if (text.isBlank()) continue
-                val boxW = (line.r - line.l) * pw
-                val boxH = (line.b - line.t) * ph
-                if (boxW <= 1f || boxH <= 1f) continue
-                val fontSize = (boxH * 0.9f).coerceIn(1f, 200f)
-                val textW = font.getStringWidth(text) / 1000f * fontSize
-                if (textW <= 0f) continue
-                cs.beginText()
-                cs.setRenderingMode(RenderingMode.NEITHER)
-                cs.setFont(font, fontSize)
-                cs.setHorizontalScaling((boxW / textW * 100f).coerceIn(10f, 500f))
-                cs.newLineAtOffset(line.l * pw, ph - line.t * ph - boxH * 0.8f)
-                cs.showText(text)
-                cs.endText()
+                if (line.words.isEmpty()) {
+                    drawInvisible(cs, font, line.text, line.l, line.t, line.r, line.b, pw, ph)
+                } else {
+                    // Wortweise: Markieren und Suchen treffen genauer als mit einer gestreckten Zeile.
+                    // Leerzeichen hinter jedem Wort (außer dem letzten), damit Kopieren Wörter trennt.
+                    line.words.forEachIndexed { i, wd ->
+                        val t = if (i < line.words.lastIndex) wd.text + " " else wd.text
+                        drawInvisible(cs, font, t, wd.l, wd.t, wd.r, wd.b, pw, ph, trailingSpace = i < line.words.lastIndex)
+                    }
+                }
             }
         }
+    }
+
+    /** Unsichtbarer Text (Render-Modus 3), horizontal auf die Box gestreckt. */
+    private fun drawInvisible(
+        cs: PDPageContentStream, font: PDFont, raw: String,
+        l: Float, t: Float, r: Float, b: Float, pw: Float, ph: Float, trailingSpace: Boolean = false,
+    ) {
+        val text = encodable(font, if (trailingSpace) raw.trimStart() else raw.trim())
+        if (text.isBlank()) return
+        val boxW = (r - l) * pw
+        val boxH = (b - t) * ph
+        if (boxW <= 1f || boxH <= 1f) return
+        val fontSize = (boxH * 0.9f).coerceIn(1f, 200f)
+        // Breite ohne angehängtes Leerzeichen messen, damit das Wort selbst die Box füllt
+        val textW = font.getStringWidth(text.trimEnd()) / 1000f * fontSize
+        if (textW <= 0f) return
+        cs.beginText()
+        cs.setRenderingMode(RenderingMode.NEITHER)
+        cs.setFont(font, fontSize)
+        cs.setHorizontalScaling((boxW / textW * 100f).coerceIn(10f, 500f))
+        cs.newLineAtOffset(l * pw, ph - t * ph - boxH * 0.8f)
+        cs.showText(text)
+        cs.endText()
     }
 
     private val encodableCache = HashMap<Char, Boolean>()

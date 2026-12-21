@@ -53,6 +53,29 @@ object ImageProcessor {
         return scaleToMax(bmp, maxEdge)
     }
 
+    /**
+     * Seitenbild nur für die Texterkennung: gleiche Geometrie wie [render] (Zuschnitt, Drehung),
+     * damit die Textpositionen zum PDF passen, aber ohne Farbfilter und S/W-Schwelle.
+     * Stattdessen Graustufen, automatischer Kontrast und leichtes Schärfen.
+     */
+    fun renderForOcr(page: PageEntity, maxEdge: Int): Bitmap {
+        var bmp = loadOriented(File(page.originalPath), maxEdge)
+        parseCrop(page.crop)?.let { bmp = perspectiveCrop(bmp, it) }
+        if (page.rotation % 360 != 0) bmp = rotate(bmp, page.rotation)
+        if (page.shadowReduction) bmp = reduceShadows(bmp)
+        bmp = scaleToMax(bmp, maxEdge)
+        val w = bmp.width; val h = bmp.height
+        val px = IntArray(w * h)
+        bmp.getPixels(px, 0, w, 0, 0, w, h)
+        val gray = IntArray(px.size) { luma(px[it]) }
+        val enhanced = de.scanvault.ocr.OcrPreprocess.enhance(gray, w, h)
+        for (i in px.indices) {
+            val v = enhanced[i]
+            px[i] = (0xff shl 24) or (v shl 16) or (v shl 8) or v
+        }
+        return Bitmap.createBitmap(px, w, h, Bitmap.Config.ARGB_8888)
+    }
+
     fun parseCrop(s: String?): FloatArray? {
         val v = s?.split(',')?.mapNotNull { it.toFloatOrNull() } ?: return null
         return if (v.size == 8) v.toFloatArray() else null

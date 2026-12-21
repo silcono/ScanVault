@@ -16,6 +16,7 @@ Stand 0.1.0: 🟢 Import ✅ im Emulator; Kamera-Scan und Bildfilter nur auf ech
 Stand 0.1.0: ✅ Analyse, Benennung, Textebene (Unit-Tests + Emulator); OCR-Qualität an echten Belegen 🟢
 
 - ML Kit OCR (gebündeltes Latin-Modell, offline)
+- 0.1.9: eigenes OCR-Bild (Graustufen, Autokontrast, Schärfen, 3000 px), Wortboxen mit Konfidenz, Nachkorrektur O/l→0/1 in Zahlen, IBAN-Prüfsumme, unsichere Stellen im Editor markiert, „Text neu erkennen“
 - Extraktion: Datum, Absender, Typ, Rechnungs-/Kunden-/Vertrags-/Bestellnummer, Betrag
 - Regelbasierter Klassifizierer mit Konfidenz
 - Dateinamen-Vorlagen mit Platzhaltern, Bereinigung, Kollisionsschutz

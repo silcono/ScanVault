@@ -26,7 +26,7 @@ Ehrliche Liste dessen, was fehlt, nur teilweise funktioniert oder bewusst anders
 | Paperless-Prüfsummensuche | Die Rückfallprüfung nach Verbindungsabbruch nutzt `/api/documents/?checksum__iexact=…`. Gegen ein echtes Paperless nicht verifiziert. Schlägt sie fehl, landet der Job sicherheitshalber auf „Manuelle Prüfung“, nie bei einem Doppel-Upload. |
 | Benutzerdefinierte Felder | werden als `custom_fields`-Objekt `{id: wert}` gesendet (Paperless ≥ 2.x). Ältere Versionen ignorieren sie. Nicht gegen echtes Paperless getestet. |
 | Duplikaterkennung | lokal über Hash der Original-Seitenbilder bzw. der PDF. Dasselbe Papier **neu fotografiert** ergibt andere Bilder und wird nicht als Duplikat erkannt. Paperless erkennt nur byte-gleiche PDFs. |
-| OCR | nur lateinische Schrift. Handschrift kaum. Klassifikation und Absendererkennung sind regelbasiert (Schlüsselwörter, bekannte Firmen, Briefkopf), keine KI. Unsichere Werte sind markiert und sollten geprüft werden. |
+| OCR | nur lateinische Schrift. Handschrift kaum. Nachkorrektur nur für Zahlen (O/l → 0/1) und IBAN-Prüfsumme (DE, AT); markierte unsichere Stellen beruhen auf der Konfidenz von ML Kit. Klassifikation und Absendererkennung sind regelbasiert (Schlüsselwörter, bekannte Firmen, Briefkopf), keine KI. Unsichere Werte sind markiert und sollten geprüft werden. |
 | Betrag | Bei mehreren Beträgen wird der mit „Gesamt/Summe/zu zahlen“ bevorzugt, sonst der größte. Er ist dann als „unsicher“ markiert. |
 | Release-Build | ohne R8/Minify (Reflection in PdfBox, smbj, JSch, BouncyCastle). Die APK ist deshalb groß: arm64 ≈ 38 MB, Universal ≈ 84 MB. |
 

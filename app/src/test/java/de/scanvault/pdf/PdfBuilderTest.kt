@@ -4,7 +4,9 @@ import android.app.Application
 import androidx.test.core.app.ApplicationProvider
 import com.tom_roush.pdfbox.pdmodel.PDDocument
 import com.tom_roush.pdfbox.text.PDFTextStripper
+import de.scanvault.ocr.OcrJson
 import de.scanvault.ocr.OcrLine
+import de.scanvault.ocr.OcrWord
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -51,5 +53,30 @@ class PdfBuilderTest {
             val box = doc.getPage(1).mediaBox
             assertTrue(box.width > box.height)
         }
+    }
+
+    @Test fun `Wortboxen ergeben eine Textebene mit getrennten Woertern`() {
+        val ctx = ApplicationProvider.getApplicationContext<Application>()
+        val out = File(ctx.cacheDir, "words.pdf")
+        val line = OcrLine(
+            "Summe 12,50 €", 0.1f, 0.3f, 0.6f, 0.34f, 0.9f,
+            listOf(
+                OcrWord("Summe", 0.1f, 0.3f, 0.3f, 0.34f, 0.95f),
+                OcrWord("12,50", 0.35f, 0.3f, 0.5f, 0.34f, 0.9f),
+                OcrWord("€", 0.52f, 0.3f, 0.6f, 0.34f, 0.8f),
+            ),
+        )
+        PdfBuilder(ctx).build(listOf(PdfPageInput(jpeg(600, 840), 600, 840, listOf(line))), PdfMeta("W"), out)
+        PDDocument.load(out).use { doc ->
+            val text = PDFTextStripper().getText(doc)
+            assertTrue(text, text.contains("Summe 12,50 €"))
+        }
+    }
+
+    @Test fun `alte OCR-Daten ohne Woerter lassen sich weiter lesen`() {
+        val lines = OcrJson.decode("""[{"text":"Alt","l":0.1,"t":0.1,"r":0.2,"b":0.2}]""")
+        assertEquals(1, lines.size)
+        assertTrue(lines[0].words.isEmpty())
+        assertEquals(-1f, lines[0].c)
     }
 }

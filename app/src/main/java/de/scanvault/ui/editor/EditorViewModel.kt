@@ -108,6 +108,12 @@ class EditorViewModel(private val c: AppContainer, val docId: Long) : ViewModel(
         scheduleReprocess()
     }
 
+    /** Alle Seiten neu erkennen (z. B. für Dokumente, die mit einer älteren App-Version erfasst wurden). */
+    fun rerunOcr() = viewModelScope.launch {
+        pages.value.forEach { repo.updatePage(it, invalidateOcr = true) }
+        scheduleReprocess()
+    }
+
     fun rotate(p: PageEntity, delta: Int) = updatePage(p.copy(rotation = ((p.rotation + delta) % 360 + 360) % 360))
 
     fun movePage(p: PageEntity, delta: Int) = viewModelScope.launch { repo.movePage(p, delta); scheduleReprocess() }

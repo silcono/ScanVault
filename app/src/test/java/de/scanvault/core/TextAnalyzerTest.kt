@@ -120,6 +120,28 @@ class TextAnalyzerTest {
         assertEquals(LocalDate.of(2027, 1, 2), e.documentDate)
     }
 
+    @Test fun `Bescheid - Ort und Datum schlagen Antragsdatum, Bank in Fusszeile ist kein Absender`() {
+        // OCR-Reihenfolge wie bei einem echten Bescheid (Namen und Zahlen ersetzt)
+        val text = """
+            Kreisvervwaltung Musterhausen Marktplatz 1 • 12345 Musterhausen
+            Herrn
+            Max Mustermann
+            Ihr Antrag auf Elterngeld vom 04.02.2025
+            Sehr geehrter Herr Mustermann,
+            Sie erhalten folgendes Elterngeld:
+            Gläubiger-ID:
+            Sparkasse Musterhausen
+            IBAN: DE00 0000 0000 0000 0000 00
+            KREISVERWALTUNG MUSTERHAUSEN
+            Aktenzeichen: 21.ABC001 000000
+            Musterhausen, den 10.04.2025
+        """.trimIndent()
+        val e = analyzer.analyze(text)
+        assertEquals(LocalDate.of(2025, 4, 10), e.documentDate)
+        assertEquals("Kreisverwaltung Musterhausen", e.sender)
+        assertEquals(DocType.BEHOERDE, e.docType)
+    }
+
     @Test fun `Betraege mit Tausendertrennzeichen`() {
         assertEquals(listOf(BigDecimal("1234.56")), analyzer.amountsIn("Summe 1.234,56 €"))
         assertEquals(listOf(BigDecimal("1234.56")), analyzer.amountsIn("Total 1,234.56"))

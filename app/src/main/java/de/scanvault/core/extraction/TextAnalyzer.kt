@@ -86,7 +86,10 @@ class TextAnalyzer(
                 // Vorherige Zeile als Kontext (Label über dem Wert)
                 val prev = lines.getOrNull(idx - 1)?.lowercase()
                 if (prev != null && POSITIVE_DATE_CONTEXT.any { prev.endsWith(it) || prev.endsWith("$it:") }) score += 3
-                if (PLACE_DATE.containsMatchIn(line)) score += 4 // "München, 3. Dezember 2026"
+                // "München, 3. Dezember 2026" – im deutschen Brief das eigentliche Briefdatum
+                if (PLACE_DATE.containsMatchIn(line)) score += 8
+                // Verweise auf frühere Schreiben („Ihr Antrag vom …“) sind nicht das Briefdatum
+                if (REFERENCE_DATE.containsMatchIn(lower)) score -= 4
                 if (idx < 15) score += 1 // Briefkopf-Bereich
                 cands += Cand(d, score, order++)
             }
@@ -199,6 +202,7 @@ class TextAnalyzer(
             "gültig bis", "gueltig bis", "due", "bis zum", "frist", "zahlungsziel", "kündigung zum", "ablauf",
             "valid until", "leistungsdatum", "beginn", "ende ", "laufzeit", "ab dem",
         )
+        private val REFERENCE_DATE = Regex("""(?:ihr(?:e|em)?|unser(?:e|em)?)\s+(?:antrag|schreiben|nachricht|anfrage|e-mail|mail|zeichen|bestellung|auftrag)\b|antrag\s+(?:auf\s+[\p{L}\-]+\s+)?vom""")
         private val PLACE_DATE = Regex("""^\p{Lu}[\p{L}\-. ]{1,40},\s*(?:den\s+)?\d{1,2}\.""")
         private val AMOUNT = Regex("""(?<![\d,.])(\d{1,3}(?:([.,' ’])\d{3})(?:\2\d{3})*|\d+)([,.])(\d{2})(?![\d])""")
         private val AMOUNT_KEYWORDS: List<Pair<List<String>, Float>> = listOf(

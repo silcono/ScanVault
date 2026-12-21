@@ -6,7 +6,7 @@ Dokumentenscanner für Android: scannen, offline per OCR auswerten, automatisch 
 
 ScanVault arbeitet *local-first*: kein Konto, keine Cloud, keine Werbung, kein Tracking. Dokumente verlassen das Handy nur in Richtung deiner eigenen Server.
 
-Version 0.1.8 · Paket `de.scanvault` · Android 8.0+ (API 26) · Oberfläche auf Deutsch
+Version 0.1.9 · Paket `de.scanvault` · Android 8.0+ (API 26) · Oberfläche auf Deutsch
 
 <p>
   <img src="docs/screenshots/start.png" width="180" alt="Startseite">

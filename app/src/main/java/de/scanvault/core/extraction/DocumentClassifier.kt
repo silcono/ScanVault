@@ -71,7 +71,8 @@ class DocumentClassifier(
                 "aktenzeichen" to 3, "bescheid" to 3, "behörde" to 2, "landratsamt" to 4, "stadtverwaltung" to 4,
                 "bürgeramt" to 4, "rechtsbehelfsbelehrung" to 5, "amtsgericht" to 3, "gemeinde" to 2,
                 "ordnungsamt" to 4, "jobcenter" to 4, "agentur für arbeit" to 4, "familienkasse" to 4,
-                "rundfunkbeitrag" to 4, "kfz-steuer" to 1,
+                "rundfunkbeitrag" to 4, "kfz-steuer" to 1, "kreisverwaltung" to 4, "landkreis" to 2, "landesamt" to 4,
+                "bundesamt" to 3, "elterngeld" to 3, "bewilligt" to 2, "ihr antrag" to 1,
             ),
             DocType.STEUER to listOf(
                 "finanzamt" to 5, "steuerbescheid" to 5, "steuernummer" to 3, "steuer-id" to 3,
